@@ -253,7 +253,8 @@ class Tui:
         self.drop_delay_ms = drop_delay_ms
         self.hints = hints
         self.ranked = []      # [(slot, points)] for the best moves, while choosing
-        self.note = ''        # shown once, e.g. after going back a turn
+        self.note = ''        # shown once, e.g. after going back a pick
+        self.repaint = False  # redraw every cell on the next draw
         self.undo_stack = []  # (snapshot, player, slot, extra?) from before each pick played
         self.redo_stack = []  # picks undone, ready to be redone
         self.stdscr = None
@@ -352,6 +353,8 @@ class Tui:
         target.append((game.snapshot(), player, slot, is_extra))
         game.restore(snapshot)
         self.ranked = []
+        # Colours can change on pits whose marble count did not, so repaint everything.
+        self.repaint = True
         pick = 'extra pick' if is_extra else 'pick'
         done = 'made an extra pick of' if is_extra else 'picked'
         self.note = gone.format(player, pick if back else done, game.pit_number(slot))
@@ -553,6 +556,9 @@ class Tui:
 
     def draw(self, game):
         scr = self.stdscr
+        if self.repaint:
+            scr.clearok(True)
+            self.repaint = False
         scr.erase()
         rows, cols = scr.getmaxyx()
         if rows < SCREEN_ROWS or cols < SCREEN_COLS:
